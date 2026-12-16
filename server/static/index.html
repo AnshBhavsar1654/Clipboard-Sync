@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
@@ -8,6 +8,8 @@
     <meta name="description"
         content="Share text, photos, and files between your phone and computer over your Wi-Fi. No cloud, no accounts.">
 
+    <link rel="icon" href="/brand.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/palette.css">
     <link rel="stylesheet" href="styles.css">
     <script src="theme.js"></script>
 </head>
@@ -18,14 +20,7 @@
         <!-- Header -->
         <header id="app-header" class="header">
             <div class="logo-group">
-                <div class="logo-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.6" fill="none"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="2" y="7" width="7" height="10" rx="1.4"></rect>
-                        <rect x="15" y="4" width="7" height="16" rx="1.4"></rect>
-                        <path d="M9 12h6"></path>
-                    </svg>
-                </div>
+                <img class="logo-icon" src="/brand.svg" width="34" height="34" alt="">
                 <div class="title-wrap">
                     <h1 id="page-title">ClipBoardSync</h1>
                     <p class="subtitle" id="header-subtitle">Private Wi-Fi sharing</p>
@@ -95,9 +90,9 @@
             </div>
 
             <!-- Hidden file inputs -->
-            <input type="file" id="file-input" multiple style="display: none;">
-            <input type="file" id="image-input" accept="image/*" style="display: none;">
-            <input type="file" id="folder-input" webkitdirectory style="display: none;">
+            <input type="file" id="file-input" multiple hidden>
+            <input type="file" id="image-input" accept="image/*" hidden>
+            <input type="file" id="folder-input" webkitdirectory hidden>
 
             <div id="upload-progress" class="upload-progress" hidden>
                 <div class="upload-progress-label"><span id="upload-progress-text">Sharing…</span><span id="upload-progress-pct">0%</span></div>

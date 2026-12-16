@@ -1,0 +1,52 @@
+/* Shared by the Windows window, quick paste and the phone browser. */
+:root {
+  color-scheme: light;
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-raised: #e8e9ed;
+  --ink: #17181c;
+  --muted: #62666f;
+  --border: #dadce2;
+  --control: #777d89;
+  --accent: #d43b2d;
+  --accent-text: #a82b20;
+  --accent-soft: #f8e6e3;
+  --primary: #17181c;
+  --primary-ink: #ffffff;
+  --primary-hover: #363841;
+  --success: #176746;
+  --success-soft: #dff3e9;
+  --warning: #805321;
+  --warning-soft: #f7eddf;
+  --danger: #ab2b35;
+  --danger-soft: #fae8ea;
+  --danger-fill: #ab2b35;
+  --danger-fill-ink: #ffffff;
+  --shadow: 0 1px 2px rgb(23 24 28 / 6%), 0 8px 24px rgb(23 24 28 / 8%);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101113;
+  --surface: #191b1f;
+  --surface-raised: #24272c;
+  --ink: #f5f5f5;
+  --muted: #a1a5ad;
+  --border: #30333a;
+  --control: #747a86;
+  --accent: #ff6b5b;
+  --accent-text: #ff6b5b;
+  --accent-soft: #3b2526;
+  --primary: #f5f5f5;
+  --primary-ink: #17181c;
+  --primary-hover: #dadce2;
+  --success: #72d7a4;
+  --success-soft: #17332a;
+  --warning: #efc18a;
+  --warning-soft: #362b20;
+  --danger: #ff9aa3;
+  --danger-soft: #392327;
+  --danger-fill: #ff9aa3;
+  --danger-fill-ink: #17181c;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 40%);
+}
