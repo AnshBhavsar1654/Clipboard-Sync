@@ -26,7 +26,7 @@ def _load_icon():
                 return img
             except Exception:
                 continue
-    return Image.new("RGBA", (64, 64), (99, 102, 241, 255))
+    return Image.new("RGBA", (64, 64), (25, 27, 31, 255))
 
 
 def build_menu(callbacks: dict[str, Callable[[], None]]):

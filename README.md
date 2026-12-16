@@ -123,7 +123,7 @@ Open **Connect a device → Another computer** on the second PC. Nearby computer
 
 ### Design
 
-The interface follows `DESIGN.md`: a neutral palette with a single indigo accent, vector icons, restrained radius, clean list of shared clips, and keyboard-first search. Use plain `Sharing` language — never bridge, engine, or backend in user-facing text. Any UI changes must respect it.
+The interface follows `DESIGN.md`: graphite and porcelain surfaces with a vermilion accent, vector icons, restrained radius, clean list of shared clips, and keyboard-first search. Use plain `Sharing` language — never bridge, engine, or backend in user-facing text. Any UI changes must respect it.
 
 ---
 

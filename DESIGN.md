@@ -42,33 +42,20 @@ Avoid:
 
 ### Colors
 
-Use a neutral background with **one primary accent**.
+Use the graphite, porcelain and vermilion palette shared by the Windows window, quick paste and the phone browser. The tokens live in [palette.css](server/static/palette.css).
 
-Light:
+| Role | Light | Dark |
+| --- | --- | --- |
+| Background | #F5F5F7 | #101113 |
+| Surface | #FFFFFF | #191B1F |
+| Secondary surface | #E8E9ED | #24272C |
+| Text | #17181C | #F5F5F5 |
+| Secondary text | #62666F | #A1A5AD |
+| Brand accent | #D43B2D | #FF6B5B |
+| Primary action | #17181C | #F5F5F5 |
+| Divider | #DADCE2 | #30333A |
 
-```text
-Background: #F7F8FA
-Surface: #FFFFFF
-Border: #E5E7EB
-Text: #111827
-Secondary Text: #6B7280
-Primary: #6366F1
-```
-
-Dark:
-
-```text
-Background: #0D0F12
-Surface: #15181D
-Border: #292E36
-Text: #F3F4F6
-Secondary Text: #9CA3AF
-Primary: #818CF8
-```
-
-Use semantic colors for success, warning, error, and info.
-
-Do not introduce arbitrary colors.
+Keep primary actions monochromatic. Use vermilion for the brand mark, focus, selection and transfer progress. In light mode use the deeper #A82B20 for small accent text. Green indicates successful connections and copies, amber signals pending or paused states, and a separate red identifies errors and destructive actions. Use a stronger boundary for input controls than for dividers.
 
 ### Typography
 

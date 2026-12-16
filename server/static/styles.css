@@ -1,58 +1,9 @@
-/*
-   ClipBoardSync — interface styles
-   Follows DESIGN.md: neutral surface, one indigo accent, restrained
-   radius, clean list of shared clips, vector icons, plain language.
-*/
-
+/* ClipBoardSync phone interface. Color tokens live in /palette.css. */
 :root {
-  --bg: #0D0F12;
-  --surface: #15181D;
-  --surface-raised: #1C2128;
-  --border: #292E36;
-  --border-strong: #3A3E48;
-
-  --ink: #F3F4F6;
-  --ink-soft: #9CA3AF;
-  --ink-faint: #6B7280;
-
-  --primary: #818CF8;
-  --primary-strong: #6366F1;
-  --on-accent: #0D0F12;
-
-  --positive: #34D399;
-  --warning: #FBBF24;
-  --danger: #F87171;
-
-  color-scheme: dark;
-
   --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'SFMono-Regular', 'Consolas', 'Liberation Mono', monospace;
-
   --radius: 10px;
   --radius-sm: 6px;
-}
-
-/* Light theme (DESIGN.md palette) */
-[data-theme="light"] {
-  --bg: #F7F8FA;
-  --surface: #FFFFFF;
-  --surface-raised: #EEF0F4;
-  --border: #E5E7EB;
-  --border-strong: #D1D5DB;
-
-  --ink: #111827;
-  --ink-soft: #6B7280;
-  --ink-faint: #9CA3AF;
-
-  --primary: #6366F1;
-  --primary-strong: #4F46E5;
-  --on-accent: #FFFFFF;
-
-  --positive: #059669;
-  --warning: #B45309;
-  --danger: #DC2626;
-
-  color-scheme: light;
 }
 
 * {
@@ -103,13 +54,6 @@ body {
 .logo-icon {
   width: 34px;
   height: 34px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  border: 1px solid var(--border-strong);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--primary);
   flex-shrink: 0;
 }
 
@@ -122,7 +66,7 @@ body {
 
 .subtitle {
   font-size: 0.78rem;
-  color: var(--ink-soft);
+  color: var(--muted);
   font-weight: 500;
   margin-top: 2px;
 }
@@ -146,12 +90,12 @@ body {
   height: 36px;
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--ink-soft);
+  color: var(--muted);
 }
 
 .theme-toggle:hover {
   color: var(--ink);
-  border-color: var(--border-strong);
+  border-color: var(--control);
 }
 
 /* Pairing code screen */
@@ -175,11 +119,11 @@ body {
   height: 56px;
   border-radius: 50%;
   background: var(--surface-raised);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--primary);
+  color: var(--accent-text);
   margin-bottom: 4px;
 }
 
@@ -191,7 +135,7 @@ body {
 
 .auth-body {
   font-size: 0.85rem;
-  color: var(--ink-soft);
+  color: var(--muted);
   max-width: 34ch;
 }
 
@@ -205,19 +149,19 @@ body {
   letter-spacing: 0.5em;
   padding: 14px 10px 14px 20px;
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: var(--radius-sm);
   color: var(--ink);
-  caret-color: var(--primary);
+  caret-color: var(--accent);
 }
 
 .pin-input::placeholder {
-  color: var(--ink-faint);
+  color: var(--muted);
 }
 
 .pin-input:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--accent);
 }
 
 .pin-submit {
@@ -244,7 +188,7 @@ body {
   letter-spacing: 0.01em;
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--ink-soft);
+  color: var(--muted);
   white-space: nowrap;
 }
 
@@ -258,7 +202,7 @@ body {
 
 .badge.connecting {
   color: var(--warning);
-  border-color: rgba(251, 191, 36, 0.35);
+  background: var(--warning-soft);
 }
 
 .badge.connecting .pulse-dot {
@@ -266,13 +210,13 @@ body {
 }
 
 .badge.connected {
-  color: var(--positive);
-  border-color: rgba(52, 211, 153, 0.35);
+  color: var(--success);
+  background: var(--success-soft);
 }
 
 .badge.disconnected {
   color: var(--danger);
-  border-color: rgba(248, 113, 113, 0.35);
+  background: var(--danger-soft);
 }
 
 @keyframes pulse {
@@ -315,7 +259,7 @@ body {
 textarea {
   width: 100%;
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: var(--radius-sm);
   padding: 14px 44px 14px 14px;
   color: var(--ink);
@@ -329,11 +273,11 @@ textarea {
 
 textarea:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--accent);
 }
 
 textarea::placeholder {
-  color: var(--ink-faint);
+  color: var(--muted);
   font-family: var(--font-display);
 }
 
@@ -343,7 +287,7 @@ textarea::placeholder {
   right: 9px;
   background: transparent;
   border: none;
-  color: var(--ink-faint);
+  color: var(--muted);
   width: 24px;
   height: 24px;
   border-radius: var(--radius-sm);
@@ -389,23 +333,23 @@ button:active {
 
 .primary-btn {
   background: var(--primary);
-  color: var(--on-accent);
+  color: var(--primary-ink);
 }
 
 .primary-btn:hover {
-  background: var(--primary-strong);
+  background: var(--primary-hover);
 }
 
 .secondary-btn {
   background: transparent;
-  color: var(--ink-soft);
-  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  border: 1px solid var(--control);
 }
 
 .secondary-btn:hover {
   background: var(--surface-raised);
   color: var(--ink);
-  border-color: var(--ink-faint);
+  border-color: var(--muted);
 }
 
 .secondary-btn:disabled {
@@ -428,7 +372,7 @@ button:active {
   gap: 10px;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--muted);
   margin-bottom: 8px;
 }
 
@@ -443,7 +387,7 @@ button:active {
   height: 100%;
   width: 0%;
   border-radius: 4px;
-  background: var(--primary);
+  background: var(--accent);
   transition: width 0.15s ease;
 }
 
@@ -452,7 +396,7 @@ button:active {
   width: 100%;
   margin-bottom: 14px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: var(--radius-sm);
   color: var(--ink);
   font-family: var(--font-display);
@@ -463,12 +407,12 @@ button:active {
 }
 
 .feed-search::placeholder {
-  color: var(--ink-faint);
+  color: var(--muted);
 }
 
 .feed-search:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--accent);
 }
 
 /* Feed section */
@@ -493,19 +437,19 @@ button:active {
 .counter {
   font-family: var(--font-mono);
   font-size: 0.76rem;
-  color: var(--ink-faint);
+  color: var(--muted);
 }
 
 .text-btn {
   background: transparent;
-  color: var(--ink-faint);
+  color: var(--muted);
   font-size: 0.76rem;
   font-weight: 500;
   padding: 2px 4px;
 }
 
 .text-btn:hover {
-  color: var(--ink-soft);
+  color: var(--muted);
   text-decoration: underline;
 }
 
@@ -513,7 +457,7 @@ button:active {
 .empty-state {
   text-align: left;
   padding: 24px 18px;
-  border: 1px dashed var(--border-strong);
+  border: 1px dashed var(--control);
   border-radius: var(--radius);
   background: var(--surface);
 }
@@ -528,7 +472,7 @@ button:active {
 
 .empty-body {
   font-size: 0.86rem;
-  color: var(--ink-soft);
+  color: var(--muted);
   max-width: 42ch;
   line-height: 1.6;
 }
@@ -558,7 +502,7 @@ button:active {
 }
 
 .clip-timestamp {
-  color: var(--ink-soft);
+  color: var(--muted);
   flex-shrink: 0;
   font-weight: 500;
 }
@@ -569,16 +513,16 @@ button:active {
   gap: 6px;
   font-weight: 600;
   font-size: 0.76rem;
-  color: var(--ink-soft);
+  color: var(--muted);
   letter-spacing: 0.01em;
 }
 
 .device-tag svg {
-  color: var(--primary);
+  color: var(--accent-text);
 }
 
 .device-tag.laptop svg {
-  color: var(--positive);
+  color: var(--success);
 }
 
 .clip-content {
@@ -602,7 +546,7 @@ button:active {
 }
 
 .clip-content::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
+  background: var(--control);
   border-radius: 3px;
 }
 
@@ -622,13 +566,13 @@ button:active {
 }
 
 .copy-btn:hover {
-  border-color: var(--border-strong);
+  border-color: var(--control);
   background: var(--bg);
 }
 
 .copy-btn.copied {
-  color: var(--positive);
-  border-color: rgba(52, 211, 153, 0.4);
+  color: var(--success);
+  border-color: var(--success);
 }
 
 /* Toasts */
@@ -648,8 +592,8 @@ button:active {
 .toast {
   pointer-events: auto;
   background: var(--surface-raised);
-  border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--ink-faint);
+  border: 1px solid var(--control);
+  border-left: 3px solid var(--muted);
   border-radius: var(--radius-sm);
   padding: 10px 14px;
   display: flex;
@@ -695,27 +639,28 @@ button:active {
 }
 
 .toast.success {
-  border-left-color: var(--positive);
+  border-left-color: var(--success);
 }
 
 .toast.success .toast-icon {
-  background: var(--positive);
+  background: var(--success);
 }
 
 .toast.info {
-  border-left-color: var(--primary);
+  border-left-color: var(--accent-text);
 }
 
 .toast.info .toast-icon {
-  background: var(--primary);
+  background: var(--accent);
 }
 
 /* Focus visibility */
 button:focus-visible,
 textarea:focus-visible,
+.pin-input:focus-visible,
 .feed-search:focus-visible,
 .text-btn:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -785,7 +730,7 @@ textarea:focus-visible,
 }
 
 .file-icon-badge {
-  color: var(--primary);
+  color: var(--accent-text);
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -809,7 +754,7 @@ textarea:focus-visible,
 
 .file-size-subtitle {
   font-size: 0.8rem;
-  color: var(--ink-faint);
+  color: var(--muted);
 }
 
 .link-btn {
@@ -820,7 +765,7 @@ textarea:focus-visible,
 .mini-btn {
   background: transparent;
   border: 1px solid var(--border);
-  color: var(--ink-soft);
+  color: var(--muted);
   border-radius: var(--radius-sm);
   font-size: 0.78rem;
   padding: 4px 10px;
@@ -829,7 +774,7 @@ textarea:focus-visible,
 
 .mini-btn:hover {
   color: var(--ink);
-  border-color: var(--border-strong);
+  border-color: var(--control);
 }
 
 .mini-btn.danger {
@@ -837,7 +782,7 @@ textarea:focus-visible,
 }
 
 .clip-card.pinned {
-  border-color: var(--primary);
+  border-color: var(--accent);
 }
 
 /* Lightbox viewer */
@@ -864,7 +809,7 @@ textarea:focus-visible,
 
 /* Accessibility: visible focus + reduced motion */
 :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
