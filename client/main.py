@@ -26,8 +26,10 @@ class ClipBoardSyncApp:
     are filtered to prevent sync loops.
     """
 
-    def __init__(self, config: Config) -> None:
+    def __init__(self, config: Config, *, desktop: bool = False) -> None:
         self._config = config
+        self._desktop = desktop
+        self.capturing = not desktop
         self._loop = asyncio.get_running_loop()
         self._shutdown_event = asyncio.Event()
         self._prefs = load_prefs(config.config_dir)
@@ -37,7 +39,7 @@ class ClipBoardSyncApp:
 
         self._clipboard = ClipboardMonitor(
             loop=self._loop,
-            on_change=self._on_local_clipboard_change,
+            on_change=self._on_captured_clipboard_change,
             skip_private=not self._prefs.share_private_clips,
             blocked_apps=self._prefs.extra_blocked_apps,
         )
@@ -54,16 +56,30 @@ class ClipBoardSyncApp:
         logger.info("Starting ClipBoardSync client (device_id=%s)", self._config.device_id)
         print(f"Sharing as: {self._config.device_id}")
         print(f"Sharing with: {self._config.websocket_url}")
-        print("Watching your clipboard. Copy anything to share it. Press Ctrl+C to stop.\n")
-
-        self._clipboard.start()
+        if self.capturing:
+            print("Watching your clipboard. Copy anything to share it. Press Ctrl+C to stop.\n")
+            self._clipboard.start()
         await self._websocket.start()
 
-        await self._shutdown_event.wait()
+        try:
+            await self._shutdown_event.wait()
+        finally:
+            logger.info("Shutting down...")
+            self._clipboard.stop()
+            await self._websocket.stop()
 
-        logger.info("Shutting down...")
-        self._clipboard.stop()
-        await self._websocket.stop()
+    def set_capture(self, enabled: bool) -> None:
+        if enabled == self.capturing:
+            return
+        self.capturing = enabled
+        if enabled:
+            self._clipboard.start()
+        else:
+            self._clipboard.stop()
+
+    async def _on_captured_clipboard_change(self, payload: str | dict[str, Any]) -> None:
+        if self.capturing:
+            await self._on_local_clipboard_change(payload)
 
     def request_shutdown(self) -> None:
         """Request a graceful shutdown from any thread."""
@@ -368,6 +384,8 @@ class ClipBoardSyncApp:
 
     async def _on_remote_clipboard_update(self, message: dict[str, Any]) -> None:
         """Apply a clipboard update or history received from another device."""
+        if self._desktop:
+            return  # The desktop window displays incoming items for explicit use.
         source_device = message.get("device_id")
         if source_device == self._config.device_id:
             logger.debug("Ignored self-originated remote message")

@@ -185,7 +185,7 @@ def time_sleep(seconds: float) -> None:
 
 
 def run_window(port: int, engine, admin_token: str, holders: dict[str, Any] | None = None,
-               block: bool = True, hidden: bool = False):
+               block: bool = True, hidden: bool = False, session_start: int = 0):
     """Create the main desktop window. Returns (window, api).
 
     ``holders`` is caller-owned shared state (main/quick windows, last_hwnd).
@@ -202,7 +202,7 @@ def run_window(port: int, engine, admin_token: str, holders: dict[str, Any] | No
         return holders.get(which)
 
     api = ShellApi(engine, _get_window, lambda: holders.get("last_hwnd", 0))
-    url = f"http://127.0.0.1:{port}/desktop/?t={admin_token}"
+    url = f"http://127.0.0.1:{port}/desktop/?t={admin_token}&since={session_start}"
     win = webview.create_window(
         "ClipBoardSync", url, width=1040, height=700, min_size=(760, 520),
         js_api=api, text_select=True, hidden=hidden,

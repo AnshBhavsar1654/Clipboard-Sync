@@ -24,7 +24,8 @@ let items = [];                 // newest first
 let S = null;                   // last /api/admin/state
 let filter = "all", query = "";
 let selectedId = null, openId = null;
-let paused = false;
+let capturing = false;
+let sessionStart = Number(params.get("since")) || Date.now();
 const fresh = new Set();
 const rowById = new Map();
 let lastSig = "";
@@ -123,11 +124,33 @@ const KIND_ICON = { text: "text", link: "link", code: "code", image: "image", fi
 function matchesFilter(it) {
     const type = it.type || "text";
     if (filter === "pinned") return !!it.pinned;
+    if (filter === "all") return QUICK || inSession(it);
     if (filter === "text") return type === "text";
     if (filter === "image") return type === "image";
     if (filter === "file") return type === "file" || type === "folder";
     return true;
 }
+
+function inSession(it) {
+    return Date.parse(it.timestamp) >= sessionStart;
+}
+
+function setFilter(value) {
+    filter = value;
+    document.querySelectorAll("[data-filter]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.filter === filter);
+    });
+    render();
+}
+
+window.startClipboardView = (startedAt) => {
+    sessionStart = startedAt;
+    query = "";
+    $("search").value = "";
+    selectedId = openId = null;
+    setFilter("all");
+    refreshState().catch(() => {});
+};
 
 function visibleItems() {
     const q = query.toLowerCase();
@@ -253,14 +276,14 @@ function updateEmpty(count) {
         $("empty-title").textContent = "Nothing shared yet";
         const noPhone = S && !(S.phones || []).length && !(S.connection_count);
         $("empty-body").textContent = noPhone
-            ? "Connect your phone, then copy something on either device. It shows up here and on the other one."
-            : "Copy something on this computer or send it from your phone. It will show up here.";
+            ? "Connect your phone or share your current clipboard."
+            : "Share your current clipboard or send something from your phone.";
         if (noPhone) { action.textContent = "Connect a device"; action.hidden = false; action.onclick = openConnect; }
     }
 }
 
 function updateCounts() {
-    const c = { all: items.length, text: 0, image: 0, file: 0, pinned: 0 };
+    const c = { all: items.filter(inSession).length, history: items.length, text: 0, image: 0, file: 0, pinned: 0 };
     for (const it of items) {
         const t = it.type || "text";
         if (t === "text") c.text++; else if (t === "image") c.image++; else c.file++;
@@ -364,14 +387,14 @@ function renderStatus() {
     const phones = S ? S.connection_count || 0 : 0;
     let state = "idle", text = "Ready", sub = "No device connected yet.";
     if (!S) { state = "starting"; text = "Starting…"; sub = ""; }
-    else if (paused) { state = "paused"; text = "Sharing paused"; sub = "Nothing is sent until you resume."; }
+    else if (capturing) { state = "on"; text = "Sharing on"; sub = "New Windows copies are shared."; }
     else if (phones > 0) {
-        state = "on"; text = "Sharing on";
+        state = "idle"; text = "Manual sharing";
         const names = (S.devices || []).map((d) => friendly(d)).filter(Boolean);
         sub = phones === 1 ? `${names[0] || "1 device"} is connected.` : `${phones} devices are connected.`;
     }
     const peer = S && S.peer;
-    if (peer && peer.status !== "disconnected" && !paused) {
+    if (peer && peer.status !== "disconnected") {
         const linked = peer.status === "connected" ? `Linked to ${peer.name || peer.host}.` : `Linking to ${peer.name || peer.host}…`;
         sub = state === "on" ? `${sub} ${linked}` : linked;
         if (state === "idle" && peer.status === "connected") state = "on";
@@ -379,9 +402,12 @@ function renderStatus() {
     box.dataset.state = state;
     $("status-text").textContent = text;
     $("status-sub").textContent = sub;
-    const pb = $("pause-btn");
-    pb.replaceChildren(icon(paused ? "play" : "pause"));
-    pb.title = pb.ariaLabel = paused ? "Resume sharing" : "Pause sharing";
+    const capture = $("capture-btn");
+    capture.disabled = !S;
+    const label = capturing ? "Stop sharing" : "Start sharing";
+    capture.title = capture.ariaLabel = label;
+    capture.replaceChildren(icon(capturing ? "pause" : "play"), el("span", { class: "lbl", text: label }));
+    capture.setAttribute("aria-pressed", String(capturing));
 }
 
 function friendly(d) {
@@ -398,7 +424,7 @@ async function refreshState() {
         throw new Error("forbidden");
     }
     S = await r.json();
-    paused = S.engine_running === false;
+    capturing = S.engine_running === true;
     const fresher = (S.history || []).slice().reverse();
     const sig = fresher.map((i) => `${i.id}:${i.pinned ? 1 : 0}`).join();
     if (sig !== lastSig) {
@@ -543,8 +569,6 @@ async function loadSettings() {
     const s = await refreshState();
     const st = s.settings || {};
     $("set-folder").value = st.receive_folder || "";
-    $("set-cap").value = Math.round((st.auto_receive_max_bytes ?? 52428800) / 1048576);
-    $("set-clipboard").checked = st.put_received_on_clipboard !== false;
     $("set-private").checked = st.share_private_clips !== true;
     $("set-pin").checked = st.require_pin !== false;
     $("about-line").textContent = `ClipBoardSync ${s.version || ""} · ${s.computer_name || ""} · port ${s.port}`;
@@ -578,8 +602,6 @@ function queueSave() {
     saveTimer = setTimeout(async () => {
         const r = await postJson("/api/admin/settings", {
             receive_folder: $("set-folder").value.trim(),
-            auto_receive_max_bytes: Math.max(0, Number($("set-cap").value || 0)) * 1048576,
-            put_received_on_clipboard: $("set-clipboard").checked,
             share_private_clips: !$("set-private").checked,
             require_pin: $("set-pin").checked,
         });
@@ -642,18 +664,25 @@ async function shareClipboard() {
     toast((await sh.share_clipboard_now()) ? "Clipboard shared" : "The clipboard has nothing to share.");
 }
 
-async function togglePause() {
-    const r = await postJson("/api/admin/engine", { action: paused ? "start" : "stop" });
-    const data = await r.json().catch(() => ({}));
-    paused = typeof data.running === "boolean" ? !data.running : !paused;
-    toast(paused ? "Sharing paused" : "Sharing resumed");
-    refreshState().catch(() => {});
+async function toggleCapture() {
+    const starting = !capturing;
+    const button = $("capture-btn");
+    button.disabled = true;
+    try {
+        const response = await postJson("/api/admin/engine", { action: starting ? "start" : "stop" });
+        if (!response.ok) throw new Error();
+        capturing = (await response.json()).running === true;
+        if (capturing !== starting) toast("Could not start sharing. Try again.");
+    } catch (error) {
+        toast("Could not change sharing. Try again.");
+    } finally {
+        renderStatus();
+    }
 }
 
 // ---------- wiring ----------
 document.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => {
-    document.querySelectorAll("[data-filter]").forEach((x) => x.classList.toggle("active", x === b));
-    filter = b.dataset.filter; render();
+    setFilter(b.dataset.filter);
 }));
 $("search").addEventListener("input", (e) => { query = e.target.value.trim(); selectedId = null; render(); if (QUICK || query) { const v = visibleItems()[0]; if (v) select(v.id, false); } });
 $("settings-btn").addEventListener("click", () => ($("drawer").hidden ? openDrawer() : closeDrawer()));
@@ -672,7 +701,7 @@ $("copy-link-btn").addEventListener("click", async () => {
     if (s.pairing_url) { await copyText(s.pairing_url); toast("Link copied"); }
 });
 $("new-code-btn").addEventListener("click", async () => { await postJson("/api/admin/pairing/new"); reloadConnect(); });
-$("pause-btn").addEventListener("click", togglePause);
+$("capture-btn").addEventListener("click", toggleCapture);
 $("share-btn").addEventListener("click", pickAndShare);
 $("clip-btn").addEventListener("click", shareClipboard);
 $("folder-btn").addEventListener("click", async () => {
@@ -681,7 +710,7 @@ $("folder-btn").addEventListener("click", async () => {
     const dir = await sh.pick_folder();
     if (dir) { $("set-folder").value = dir; queueSave(); }
 });
-["set-folder", "set-cap", "set-clipboard", "set-private", "set-pin"].forEach((id) => $(id).addEventListener("change", queueSave));
+["set-folder", "set-private", "set-pin"].forEach((id) => $(id).addEventListener("change", queueSave));
 $("test-btn").addEventListener("click", () => runDiagnostics().catch(() => toast("Could not run the check.")));
 $("copy-diag-btn").addEventListener("click", async () => {
     if (!$("diag-out").dataset.text) await runDiagnostics();

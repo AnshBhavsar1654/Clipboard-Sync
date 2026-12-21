@@ -17,6 +17,33 @@ def _iso(offset: float) -> str:
 
 
 @pytest.mark.asyncio
+async def test_desktop_starts_without_capture_and_leaves_received_text_in_history(tmp_path, monkeypatch):
+    from unittest.mock import AsyncMock, Mock
+
+    app = ClipBoardSyncApp(Config(config_dir=tmp_path), desktop=True)
+    monitor = Mock()
+    monkeypatch.setattr(app, "_clipboard", monitor)
+    publish = AsyncMock()
+    apply = AsyncMock()
+    monkeypatch.setattr(app, "_on_local_clipboard_change", publish)
+    monkeypatch.setattr(app, "_apply_remote_item", apply)
+
+    await app._on_captured_clipboard_change("capture is off")
+    publish.assert_not_awaited()
+    app.set_capture(True)
+    await app._on_captured_clipboard_change("capture is on")
+    publish.assert_awaited_once_with("capture is on")
+    app.set_capture(False)
+    await app._on_captured_clipboard_change("capture is off again")
+    assert publish.await_count == 1
+    monitor.start.assert_called_once()
+    monitor.stop.assert_called_once()
+
+    await app._on_remote_clipboard_update({"type": "text", "content": "from phone"})
+    apply.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_history_frame_only_applies_clips_newer_than_this_session(tmp_path):
     config = Config(websocket_url="ws://127.0.0.1:8000/ws", device_id="me", config_dir=tmp_path)
     app_ = ClipBoardSyncApp(config)

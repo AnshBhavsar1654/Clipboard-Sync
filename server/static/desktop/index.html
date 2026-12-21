@@ -47,7 +47,8 @@
             </div>
 
             <nav class="nav" id="nav" aria-label="Filter clips">
-                <button class="nav-item active" data-filter="all"><svg class="ic" aria-hidden="true"><use href="#i-all"/></svg><span>All</span><span class="count" data-count="all"></span></button>
+                <button class="nav-item active" data-filter="all"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg><span>This session</span><span class="count" data-count="all"></span></button>
+                <button class="nav-item" data-filter="history"><svg class="ic" aria-hidden="true"><use href="#i-all"/></svg><span>History</span><span class="count" data-count="history"></span></button>
                 <button class="nav-item" data-filter="text"><svg class="ic" aria-hidden="true"><use href="#i-text"/></svg><span>Text &amp; links</span><span class="count" data-count="text"></span></button>
                 <button class="nav-item" data-filter="image"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span>Images</span><span class="count" data-count="image"></span></button>
                 <button class="nav-item" data-filter="file"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>Files</span><span class="count" data-count="file"></span></button>
@@ -60,7 +61,6 @@
                     <p class="status-sub" id="status-sub"></p>
                     <div class="status-actions">
                         <button id="connect-btn" class="btn primary grow"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span class="lbl">Connect device</span></button>
-                        <button id="pause-btn" class="btn icon-only" aria-label="Pause sharing" title="Pause sharing"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg></button>
                     </div>
                 </div>
                 <button id="settings-btn" class="nav-item" title="Settings (Ctrl+,)"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
@@ -74,7 +74,8 @@
                     <input id="search" type="search" placeholder="Search your clips" aria-label="Search clips" autocomplete="off" spellcheck="false">
                     <kbd>Ctrl K</kbd>
                 </label>
-                <button id="clip-btn" class="btn" title="Send what is on this computer's clipboard (Ctrl+V)"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg><span class="lbl">Share clipboard</span></button>
+                <button id="clip-btn" class="btn" title="Send what is on this computer's clipboard (Ctrl+V)"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg><span class="lbl">Share current clipboard</span></button>
+                <button id="capture-btn" class="btn" aria-label="Start sharing" title="Start sharing" aria-pressed="false" disabled><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span class="lbl">Start sharing</span></button>
                 <button id="share-btn" class="btn" title="Choose files to send"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Share files</span></button>
             </header>
 
@@ -168,8 +169,6 @@
                 <label class="field"><span>Save received files to</span>
                     <span class="field-row"><input id="set-folder" type="text" placeholder="Downloads\ClipBoardSync" spellcheck="false"><button id="folder-btn" class="btn">Browse</button></span>
                 </label>
-                <label class="field"><span>Save automatically up to (MB)</span><input id="set-cap" type="number" min="0" max="2048"></label>
-                <label class="toggle"><input id="set-clipboard" type="checkbox"><span class="switch" aria-hidden="true"></span><span>Put received files on the clipboard</span></label>
             </section>
 
             <section>

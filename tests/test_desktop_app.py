@@ -166,8 +166,8 @@ def test_tray_builds_without_display():
 
     assert _load_icon().size[0] > 0
     menu = build_menu({"open": lambda: None, "connect": lambda: None,
-                       "pause": lambda: None, "resume": lambda: None, "quit": lambda: None})
-    assert len(list(menu)) == 7  # 5 actions + 2 separators
+                       "share": lambda: None, "quit": lambda: None})
+    assert len(list(menu)) == 6  # 4 actions + 2 separators
 
 
 def test_hotkey_lifecycle():

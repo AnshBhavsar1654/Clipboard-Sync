@@ -105,6 +105,9 @@ class ClipboardMonitor:
         if self._thread and self._thread.is_alive():
             return
 
+        if self._reader_shutdown:
+            self._reader = ThreadPoolExecutor(max_workers=1, thread_name_prefix="clipboard-read")
+            self._reader_shutdown = False
         self._stop_event.clear()
         self._thread = threading.Thread(
             target=self._run_message_loop,
@@ -130,7 +133,7 @@ class ClipboardMonitor:
             self._thread = None
         if not self._reader_shutdown:
             self._reader_shutdown = True
-            self._reader.shutdown(wait=True)
+            self._reader.shutdown(wait=True, cancel_futures=True)
         logger.info("Clipboard monitor stopped")
 
     def _note_own_write(self, payload: dict[str, Any] | None = None) -> None:

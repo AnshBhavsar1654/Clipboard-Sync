@@ -39,8 +39,7 @@ def build_menu(callbacks: dict[str, Callable[[], None]]):
         _item("Open ClipBoardSync", "open"),
         _item("Connect phone…", "connect"),
         pystray.Menu.SEPARATOR,
-        _item("Pause sharing", "pause"),
-        _item("Resume sharing", "resume"),
+        _item("Share current clipboard", "share"),
         pystray.Menu.SEPARATOR,
         _item("Quit", "quit"),
     )

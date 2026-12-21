@@ -37,7 +37,7 @@ _device_id = "This computer"
 
 
 def set_engine_controller(start, stop, is_running) -> None:
-    """Shell registers engine control so the drawer can pause/resume sharing."""
+    """Shell registers the Windows clipboard capture controls."""
     global _engine_start, _engine_stop, _engine_running
     _engine_start, _engine_stop, _engine_running = start, stop, is_running
 

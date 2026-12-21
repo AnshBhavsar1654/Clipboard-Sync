@@ -30,6 +30,18 @@ class BackgroundEngine:
         self.peer: PeerLink | None = None
 
     @property
+    def capturing(self) -> bool:
+        return bool(self._client_app and self._client_app.capturing)
+
+    def set_capture(self, enabled: bool) -> None:
+        if self._client_app is not None:
+            self._client_app.set_capture(enabled)
+
+    def stop_capture(self) -> None:
+        if self._loop and not self._loop.is_closed():
+            self._loop.call_soon_threadsafe(self.set_capture, False)
+
+    @property
     def device_id(self) -> str:
         """This computer's sync identity (shared with the clipboard client)."""
         if self._client_app is not None:
@@ -103,10 +115,9 @@ class BackgroundEngine:
         server_task = asyncio.create_task(self._server.serve(), name="uvicorn-backend")
 
         await asyncio.sleep(0.4)
-        log_queue.put("[Info] Watching your clipboard for changes...")
         client_config = Config()
         client_config.websocket_url = f"ws://127.0.0.1:{self.port}/ws"
-        self._client_app = ClipBoardSyncApp(client_config)
+        self._client_app = ClipBoardSyncApp(client_config, desktop=True)
 
         client_task = asyncio.create_task(self._client_app.run(), name="win32-client")
         self.peer = PeerLink(
@@ -114,7 +125,7 @@ class BackgroundEngine:
         )
         if self.peer.resume():
             log_queue.put(f"[Info] Linking to the other computer ({self.peer.host})...")
-        log_queue.put("[Info] Sharing is on. Copy on either device to share it.")
+        log_queue.put("[Info] Ready to share.")
 
         done, pending = await asyncio.wait(
             [server_task, client_task],
