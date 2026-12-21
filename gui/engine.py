@@ -30,6 +30,18 @@ class BackgroundEngine:
         self.peer: PeerLink | None = None
 
     @property
+    def capturing(self) -> bool:
+        return bool(self._client_app and self._client_app.capturing)
+
+    def set_capture(self, enabled: bool) -> None:
+        if self._client_app is not None:
+            self._client_app.set_capture(enabled)
+
+    def stop_capture(self) -> None:
+        if self._loop and not self._loop.is_closed():
+            self._loop.call_soon_threadsafe(self.set_capture, False)
+
+    @property
     def device_id(self) -> str:
         """This computer's sync identity (shared with the clipboard client)."""
         if self._client_app is not None:
@@ -98,15 +110,15 @@ class BackgroundEngine:
             log_level="warning",
             access_log=False,
             log_config=None,
+            timeout_graceful_shutdown=1,
         )
         self._server = uvicorn.Server(uv_config)
         server_task = asyncio.create_task(self._server.serve(), name="uvicorn-backend")
 
         await asyncio.sleep(0.4)
-        log_queue.put("[Info] Watching your clipboard for changes...")
         client_config = Config()
         client_config.websocket_url = f"ws://127.0.0.1:{self.port}/ws"
-        self._client_app = ClipBoardSyncApp(client_config)
+        self._client_app = ClipBoardSyncApp(client_config, desktop=True)
 
         client_task = asyncio.create_task(self._client_app.run(), name="win32-client")
         self.peer = PeerLink(
@@ -114,18 +126,14 @@ class BackgroundEngine:
         )
         if self.peer.resume():
             log_queue.put(f"[Info] Linking to the other computer ({self.peer.host})...")
-        log_queue.put("[Info] Sharing is on. Copy on either device to share it.")
+        log_queue.put("[Info] Ready to share.")
 
-        done, pending = await asyncio.wait(
+        await asyncio.wait(
             [server_task, client_task],
             return_when=asyncio.FIRST_COMPLETED,
         )
-        for task in pending:
-            task.cancel()
-            try:
-                await task
-            except asyncio.CancelledError:
-                pass
-        if self.peer is not None:
-            await self.peer.disconnect(forget=False)
+        self._server.should_exit = True
+        self._client_app.request_shutdown()
+        await self.peer.disconnect(forget=False)
+        await asyncio.gather(server_task, client_task)
         log_queue.put("[Info] Sharing is off.")

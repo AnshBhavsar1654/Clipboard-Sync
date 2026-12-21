@@ -2,7 +2,7 @@
 ;   python build_exe.py --mode onedir --target gui
 ; then compile this script with Inno Setup 6.
 #define MyAppName "ClipBoardSync"
-#define MyAppVersion "0.2.0"
+#define MyAppVersion "0.3.1"
 #define MyAppPublisher "ClipBoardSync"
 #define MyAppExeName "ClipBoardSync.exe"
 
@@ -27,7 +27,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
-Name: "autostart"; Description: "Start sharing when Windows starts"; GroupDescription: "Startup:"; Flags: unchecked
+Name: "autostart"; Description: "Open ClipBoardSync in the tray when Windows starts"; GroupDescription: "Startup:"; Flags: unchecked
 
 [Files]
 Source: "dist\ClipBoardSync\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -41,4 +41,4 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
   ValueName: "{#MyAppName}"; ValueData: """{app}\{#MyAppExeName}"" --minimized"; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Start sharing now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "Open ClipBoardSync"; Flags: nowait postinstall skipifsilent

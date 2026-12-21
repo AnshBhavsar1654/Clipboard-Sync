@@ -37,7 +37,7 @@ _device_id = "This computer"
 
 
 def set_engine_controller(start, stop, is_running) -> None:
-    """Shell registers engine control so the drawer can pause/resume sharing."""
+    """Shell registers the Windows clipboard capture controls."""
     global _engine_start, _engine_stop, _engine_running
     _engine_start, _engine_stop, _engine_running = start, stop, is_running
 
@@ -133,6 +133,11 @@ async def admin_state() -> dict[str, Any]:
     }
 
 
+@router.get("/history", dependencies=[Depends(require_admin)])
+async def desktop_history() -> dict[str, Any]:
+    return {"items": _hub().get_archive()}
+
+
 @router.post("/peer", dependencies=[Depends(require_admin)])
 async def link_computer(body: dict) -> dict[str, Any]:
     """Join another computer running ClipBoardSync: {host, port, code}."""
@@ -205,7 +210,7 @@ async def pairing_qr() -> Response:
     """Black-on-white QR of the pairing URL for the connect dialog."""
     import qrcode
 
-    qr = qrcode.QRCode(version=1, box_size=8, border=2)
+    qr = qrcode.QRCode(version=1, box_size=8, border=4)
     qr.add_data(_pairing_url())
     qr.make(fit=True)
     img = qr.make_image(fill_color="#111827", back_color="#FFFFFF").convert("RGB")

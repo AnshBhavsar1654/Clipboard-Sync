@@ -220,6 +220,18 @@ def test_monitor_suppresses_own_writes_but_not_user_copies():
         loop.close()
 
 
+def test_monitor_captures_first_user_copy_when_its_last_write_was_not_observed():
+    loop, monitor, seen = _make_monitor()
+    try:
+        monitor.set_text("copied from history while capture was off")
+        monitor._backend.write_text("first copy after starting capture")
+        monitor._handle_clipboard_update()
+        assert [item["content"] for item in seen] == ["first copy after starting capture"]
+    finally:
+        monitor.stop()
+        loop.close()
+
+
 def test_seq_wrap_compare():
     from client.clipboard import _seq_is_newer
 

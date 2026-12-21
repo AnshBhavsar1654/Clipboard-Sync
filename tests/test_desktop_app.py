@@ -48,6 +48,17 @@ def test_admin_gate(admin_hub, client):
         assert key in body, key
 
 
+def test_history_and_pins_include_clips_outside_the_live_feed(admin_hub, client):
+    admin_hub._store.add({"id": "old-pin", "content": "saved last session", "timestamp": "2025-11-02"})
+    admin_hub._store.set_pinned("old-pin", True)
+    assert client.get("/api/admin/state", params=_t()).json()["history"] == []
+    archived, = client.get("/api/admin/history", params=_t()).json()["items"]
+    assert archived["pinned"] and archived["id"] == "old-pin"
+    token = admin_hub._trust.issue_token("Test device")
+    assert client.delete("/api/history/old-pin", headers={"Cookie": f"cs_token={token}"}).status_code == 200
+    assert client.get("/api/admin/history", params=_t()).json()["items"] == []
+
+
 def test_admin_rejects_remote(admin_hub, client, monkeypatch):
     monkeypatch.setattr("server.admin.client_ip", lambda req: "192.168.1.9")
     assert client.get("/api/admin/state", params=_t()).status_code == 403
@@ -166,8 +177,8 @@ def test_tray_builds_without_display():
 
     assert _load_icon().size[0] > 0
     menu = build_menu({"open": lambda: None, "connect": lambda: None,
-                       "pause": lambda: None, "resume": lambda: None, "quit": lambda: None})
-    assert len(list(menu)) == 7  # 5 actions + 2 separators
+                       "share": lambda: None, "quit": lambda: None})
+    assert len(list(menu)) == 6  # 4 actions + 2 separators
 
 
 def test_hotkey_lifecycle():

@@ -13,6 +13,7 @@ import logging
 import queue
 import sys
 import threading
+from datetime import datetime
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -40,6 +41,7 @@ def main(argv: list[str] | None = None) -> None:
     from gui.engine import BackgroundEngine
     from gui.tray import run_tray_detached, stop_tray
     from server.main import hub
+    from server.models import get_utc_now_iso
 
     port = find_open_port(args.port)
     if port != args.port:
@@ -51,16 +53,15 @@ def main(argv: list[str] | None = None) -> None:
     admin.set_identity(engine.device_id)
     admin.set_settings_listener(engine.apply_settings)
 
-    # "Pause sharing" only stops clips flowing. The server keeps running
-    # because it also serves this window.
-    def _set_paused(paused: bool) -> None:
-        hub.paused = paused
-
+    state = {"quitting": False, "visible": not args.minimized}
+    hub.desktop_session_start = get_utc_now_iso()
     discovery = PeerDiscovery(port=port)
     discovery.start()
     admin.set_peer_sources(lambda: engine.peer, discovery.peers)
     admin.set_engine_controller(
-        lambda: _set_paused(False), lambda: _set_paused(True), lambda: not hub.paused
+        lambda: engine.set_capture(state["visible"]),
+        lambda: engine.set_capture(False),
+        lambda: engine.capturing and state["visible"],
     )
     engine.start(log_queue)
 
@@ -72,9 +73,10 @@ def main(argv: list[str] | None = None) -> None:
 
     token = admin.admin_token()
     holders: dict = {}
-    state = {"quitting": False, "told_tray": False}
 
-    win, api = run_window(port, engine, token, holders=holders, block=False, hidden=args.minimized)
+    start_ms = int(datetime.fromisoformat(hub.desktop_session_start).timestamp() * 1000)
+    win, api = run_window(port, engine, token, holders=holders, block=False, hidden=args.minimized,
+                          session_start=start_ms)
     holders["main"] = win
 
     def _eval(js: str) -> None:
@@ -84,20 +86,21 @@ def main(argv: list[str] | None = None) -> None:
             logger.debug("evaluate_js failed: %s", exc)
 
     def _hide_to_tray() -> None:
+        if state["visible"]:
+            return
         try:
             win.hide()
         except Exception:
             pass
-        if not state["told_tray"]:
-            state["told_tray"] = True
-            _eval("toast('Still sharing from the tray. Right-click the tray icon to quit.')")
 
     def on_closing():
-        # Closing the window keeps sharing alive in the tray; Quit really exits.
+        # Closing the window stops capture and leaves receiving available.
         # This handler runs while the UI thread is blocked on us, so anything
         # that talks to the window must happen on another thread, after we return.
         if state["quitting"]:
             return True
+        state["visible"] = False
+        engine.stop_capture()
         threading.Timer(0.05, _hide_to_tray).start()
         return False
 
@@ -156,6 +159,11 @@ def main(argv: list[str] | None = None) -> None:
 
     def tray_open() -> None:
         try:
+            if not state["visible"]:
+                hub.desktop_session_start = get_utc_now_iso()
+                start_ms = int(datetime.fromisoformat(hub.desktop_session_start).timestamp() * 1000)
+                _eval(f"startClipboardView({start_ms})")
+                state["visible"] = True
             win.show()
         except Exception as exc:
             logger.debug("Window show failed: %s", exc)
@@ -163,14 +171,6 @@ def main(argv: list[str] | None = None) -> None:
     def tray_connect() -> None:
         tray_open()
         _eval("openConnect()")
-
-    def tray_pause() -> None:
-        _set_paused(True)
-        _eval("refreshState()")
-
-    def tray_resume() -> None:
-        _set_paused(False)
-        _eval("refreshState()")
 
     def tray_quit() -> None:
         state["quitting"] = True
@@ -180,8 +180,8 @@ def main(argv: list[str] | None = None) -> None:
             pass
 
     tray = run_tray_detached(
-        {"open": tray_open, "connect": tray_connect, "pause": tray_pause,
-         "resume": tray_resume, "quit": tray_quit}
+        {"open": tray_open, "connect": tray_connect,
+         "share": api.share_clipboard_now, "quit": tray_quit}
     )
 
     try:

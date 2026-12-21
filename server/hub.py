@@ -15,7 +15,7 @@ from fastapi import WebSocket
 
 from server.auth import TrustStore, get_store, is_loopback_host
 from server.models import ClipboardItem, get_utc_now_iso
-from server.store import HistoryStore
+from server.store import HISTORY_KEEP_ITEMS, HistoryStore
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +76,7 @@ class SyncHub:
         self._store: HistoryStore = store or HistoryStore()
         self._listeners: list[Callable[[dict[str, Any]], Awaitable[None]]] = []
         self.paused = False  # "Pause sharing": clips are dropped, the server stays up
+        self.desktop_session_start = ""
         self.uploads_dir: Path | None = None  # set by server.main (avoids import cycle)
         self._lock = asyncio.Lock()
         # History survives restarts.
@@ -108,7 +109,11 @@ class SyncHub:
 
     def get_history(self) -> list[dict[str, Any]]:
         """Return serialized recent clipboard items."""
-        return [item.to_message_dict() for item in self._history]
+        return [item.to_message_dict() | ({"pinned": True} if item.id in self._pinned else {})
+                for item in self._history]
+
+    def get_archive(self) -> list[dict[str, Any]]:
+        return self._store.load_recent(HISTORY_KEEP_ITEMS)
 
     def devices(self) -> list[dict[str, Any]]:
         """Authenticated remote devices: id, name, kind, ip, since."""
@@ -155,9 +160,14 @@ class SyncHub:
             self._history = [i for i in self._history if i.id != clip_id]
             self._pinned.discard(clip_id)
         if found is None:
-            return False
+            archived = next((item for item in self.get_archive() if item["id"] == clip_id), None)
+            if archived is None:
+                return False
+            file_url = archived.get("file_url")
+        else:
+            file_url = found.file_url
         self._store.remove(clip_id)
-        self._delete_file_if_orphaned(found.file_url)
+        self._delete_file_if_orphaned(file_url)
         return True
 
     async def clear_history(self) -> None:
@@ -391,7 +401,7 @@ class SyncHub:
 
         item = ClipboardItem(
             device_id=device_id,
-            timestamp=message.get("timestamp") or get_utc_now_iso(),
+            timestamp=get_utc_now_iso(),
             type=content_type,
             content=content,
             filename=filename,
@@ -405,7 +415,9 @@ class SyncHub:
         async with self._lock:
             # Prevent repetitive consecutive duplicates in history feed
             appended = False
-            if not self._history or self._history[-1].content != item.content or self._history[-1].file_url != item.file_url:
+            if (not self._history or self._history[-1].content != item.content
+                    or self._history[-1].file_url != item.file_url
+                    or self._history[-1].timestamp < self.desktop_session_start):
                 self._history.append(item)
                 if len(self._history) > self.max_history:
                     self._history.pop(0)

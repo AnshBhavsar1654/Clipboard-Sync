@@ -31,7 +31,13 @@ def live_server(tmp_path, monkeypatch):
     monkeypatch.setattr("server.main.UPLOADS_DIR", shared)
     hub.uploads_dir = shared
 
-    config = uvicorn.Config(app, host="127.0.0.1", port=8137, log_level="error")
+    async def phone_connection(scope, receive, send):
+        # The browser runs on the test machine, but pairing is for remote phones.
+        if scope["type"] in ("http", "websocket"):
+            scope = {**scope, "client": ("192.0.2.10", scope["client"][1])}
+        await app(scope, receive, send)
+
+    config = uvicorn.Config(phone_connection, host="127.0.0.1", port=8137, log_level="error")
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -63,7 +69,18 @@ def test_phone_pair_send_upload(live_server):
             page.wait_for_selector("#app-body:not([hidden])", timeout=15000)
             page.fill("#send-input", "hello from playwright")
             page.click("#send-btn")
-            page.wait_for_selector(".clip-card", timeout=15000)
-            assert "hello from playwright" in page.content()
+            page.wait_for_function("""async () => {
+                const response = await fetch('/api/history');
+                return response.ok && (await response.json()).items.some(
+                    (item) => item.content === 'hello from playwright');
+            }""", timeout=15000)
+            page.set_input_files("#file-input", {
+                "name": "browser-note.txt", "mimeType": "text/plain", "buffer": b"browser upload",
+            })
+            page.wait_for_function("""async () => {
+                const response = await fetch('/api/history');
+                return response.ok && (await response.json()).items.some(
+                    (item) => item.filename === 'browser-note.txt');
+            }""", timeout=15000)
         finally:
             browser.close()
