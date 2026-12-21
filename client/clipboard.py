@@ -108,6 +108,8 @@ class ClipboardMonitor:
         if self._reader_shutdown:
             self._reader = ThreadPoolExecutor(max_workers=1, thread_name_prefix="clipboard-read")
             self._reader_shutdown = False
+        with self._state_lock:
+            self._last_fingerprint = None
         self._stop_event.clear()
         self._thread = threading.Thread(
             target=self._run_message_loop,
@@ -161,9 +163,9 @@ class ClipboardMonitor:
         except Exception:
             cur = 0
         with self._state_lock:
-            if self._own_seq and cur and not _seq_is_newer(cur, self._own_seq):
+            if self._own_seq and cur:
                 self._suppress_next_change = False
-                return True
+                return not _seq_is_newer(cur, self._own_seq)
             if self._suppress_next_change:
                 self._suppress_next_change = False
                 return True
