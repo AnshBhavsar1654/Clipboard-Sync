@@ -21,6 +21,9 @@ if (!TOKEN) {
 
 // ---------- state ----------
 let items = [];                 // newest first
+let archive = [];
+let archiveRequest = 0;
+let archiveSig = "";
 let S = null;                   // last /api/admin/state
 let filter = "all", query = "";
 let selectedId = null, openId = null;
@@ -124,7 +127,8 @@ const KIND_ICON = { text: "text", link: "link", code: "code", image: "image", fi
 function matchesFilter(it) {
     const type = it.type || "text";
     if (filter === "pinned") return !!it.pinned;
-    if (filter === "all") return QUICK || inSession(it);
+    if (filter === "history") return true;
+    if (!QUICK && !inSession(it)) return false;
     if (filter === "text") return type === "text";
     if (filter === "image") return type === "image";
     if (filter === "file") return type === "file" || type === "folder";
@@ -141,6 +145,21 @@ function setFilter(value) {
         button.classList.toggle("active", button.dataset.filter === filter);
     });
     render();
+    if (showingArchive()) refreshArchive().catch(() => {});
+}
+
+function showingArchive() { return filter === "history" || filter === "pinned"; }
+
+async function refreshArchive() {
+    const request = ++archiveRequest;
+    const response = await api("/api/admin/history");
+    if (!response.ok) return;
+    const clips = (await response.json()).items.reverse();
+    if (request !== archiveRequest) return;
+    const signature = clips.map((it) => `${it.id}:${!!it.pinned}`).join();
+    archive = clips;
+    if (signature !== archiveSig && showingArchive()) render();
+    archiveSig = signature;
 }
 
 window.startClipboardView = (startedAt) => {
@@ -154,7 +173,7 @@ window.startClipboardView = (startedAt) => {
 
 function visibleItems() {
     const q = query.toLowerCase();
-    let list = items.filter((it) => matchesFilter(it) && (!q ||
+    let list = (showingArchive() ? archive : items).filter((it) => matchesFilter(it) && (!q ||
         [it.content, it.filename, sourceName(it.device_id)].filter(Boolean).join(" ").toLowerCase().includes(q)));
     if (QUICK) list = list.slice(0, 8);
     return list;
@@ -212,6 +231,7 @@ function actionsNode(it, kind) {
     if (kind === "link") box.append(actionBtn("Open in browser", "external", () => openLink(it)));
     box.append(el("button", { class: "btn small primary", tabindex: "-1", onclick: (e) => { e.stopPropagation(); primary(it); } },
         icon(isFile ? "download" : "copy"), el("span", { text: isFile ? "Save" : "Copy" })));
+    if (kind === "image" && it.file_url) box.append(actionBtn("Save image", "download", () => save(it)));
     box.append(actionBtn(it.pinned ? "Unpin" : "Pin", "pin", () => togglePin(it), it.pinned ? "on" : ""));
     box.append(actionBtn("Delete", "trash", () => remove(it), "danger"));
     return box;
@@ -283,11 +303,12 @@ function updateEmpty(count) {
 }
 
 function updateCounts() {
-    const c = { all: items.filter(inSession).length, history: items.length, text: 0, image: 0, file: 0, pinned: 0 };
+    const c = { all: 0, text: 0, image: 0, file: 0 };
     for (const it of items) {
+        if (!inSession(it)) continue;
+        c.all++;
         const t = it.type || "text";
         if (t === "text") c.text++; else if (t === "image") c.image++; else c.file++;
-        if (it.pinned) c.pinned++;
     }
     document.querySelectorAll("[data-count]").forEach((n) => { const v = c[n.dataset.count]; n.textContent = v ? v : ""; });
 }
@@ -361,7 +382,12 @@ function openLink(it) {
 async function togglePin(it) {
     if (!it.id) return;
     const r = await postJson(`/api/history/${encodeURIComponent(it.id)}/pin`, { pinned: !it.pinned });
-    if (r.ok) { it.pinned = !it.pinned; render(); toast(it.pinned ? "Pinned" : "Unpinned"); }
+    if (r.ok) {
+        it.pinned = !it.pinned;
+        if (showingArchive()) await refreshArchive();
+        render();
+        toast(it.pinned ? "Pinned" : "Unpinned");
+    }
 }
 
 async function remove(it) {
@@ -370,6 +396,8 @@ async function remove(it) {
     if (r.ok) {
         const vis = visibleItems(), i = vis.findIndex((x) => x.id === it.id);
         items = items.filter((x) => x.id !== it.id);
+        archive = archive.filter((x) => x.id !== it.id);
+        archiveRequest++;
         const next = vis[i + 1] || vis[i - 1];
         selectedId = next ? next.id : null;
         render();
@@ -384,13 +412,13 @@ function closeQuick() {
 // ---------- status ----------
 function renderStatus() {
     const box = $("status");
-    const phones = S ? S.connection_count || 0 : 0;
+    const phones = S?.connection_count || 0;
     let state = "idle", text = "Ready", sub = "No device connected yet.";
     if (!S) { state = "starting"; text = "Starting…"; sub = ""; }
     else if (capturing) { state = "on"; text = "Sharing on"; sub = "New Windows copies are shared."; }
     else if (phones > 0) {
         state = "idle"; text = "Manual sharing";
-        const names = (S.devices || []).map((d) => friendly(d)).filter(Boolean);
+        const names = (S.devices || []).map(friendly).filter(Boolean);
         sub = phones === 1 ? `${names[0] || "1 device"} is connected.` : `${phones} devices are connected.`;
     }
     const peer = S && S.peer;
@@ -481,7 +509,7 @@ async function openConnect(tab = "phone") {
         try {
             const s = await refreshState();
             if ((s.pairing_pin || "") !== connectPin) { await reloadConnect(); }
-            if ((s.connection_count || 0) > connectBase) {
+            if (!$("tab-phone").hidden && (s.connection_count || 0) > connectBase) {
                 const st = $("connect-state");
                 st.className = "connect-state ok";
                 st.textContent = "Connected. You're all set.";
@@ -729,7 +757,8 @@ $("clear-btn").addEventListener("click", async (e) => {
     clearTimeout(clearArmed); clearArmed = null;
     b.textContent = "Clear history"; b.classList.remove("confirm");
     await api("/api/history", { method: "DELETE" });
-    items = []; lastSig = ""; render(); toast("History cleared");
+    items = []; archive = []; archiveRequest++; lastSig = archiveSig = "";
+    render(); toast("History cleared");
 });
 
 // Drag files anywhere onto the window. Real paths arrive through the shell
@@ -794,5 +823,8 @@ refreshState().then(() => {
     else if (location.hash === "#settings") openDrawer();
 }).catch(() => {});
 connectLive();
-setInterval(() => { refreshState().catch(() => {}); }, 4000);
+setInterval(() => {
+    refreshState().catch(() => {});
+    if (showingArchive()) refreshArchive().catch(() => {});
+}, 4000);
 })();

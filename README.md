@@ -1,6 +1,6 @@
 # ClipBoardSync
 
-**Share your clipboard between a Windows PC and any phone over your Wi-Fi.** Share text, photos, and files — no cloud, no accounts, no phone apps.
+**Share text, photos, and files between Windows and your phone over Wi-Fi.** Open ClipBoardSync in your Android or iPhone browser. No cloud or accounts.
 
 ```
 [ This computer ]  ⇄  [ Your phone ]
@@ -11,15 +11,14 @@
 
 ## Features
 
-- **Easy phone connection** — scan the code with your phone camera: no typing, the code pairs automatically. Typing the 6-digit code works too. Codes are single-use.
-- **Works both ways** — copy on the computer and it appears on the phone; share from the phone and it lands on the computer ready to paste (`Ctrl+V`).
+- **Pair in your browser** — scan the Windows QR code with your phone’s camera and open the link. Your browser remembers the pairing for that computer address.
+- **Works both ways** — share your current Windows clipboard or start a Windows sharing session. To share from a phone, paste text into the browser page or choose a photo or file. Incoming clips appear in the app for you to copy or save.
 - **Text, photos, and files** — what lands where:
   | Direction | Text | Photo | File / folder |
   |---|---|---|---|
   | PC → phone | appears in feed, tap **Copy** | thumbnail + Save | name, size + Save |
-  | Phone → PC | on clipboard (`Ctrl+V`) | on clipboard **and** saved | on clipboard as file (`Ctrl+V` in Explorer) **and** saved |
-  > Browsers can't silently write your phone's clipboard over plain `http`, so PC → phone needs one tap on **Copy**. Incoming phone files over 50 MB aren't auto-downloaded (configurable in `prefs.json`).
-- **Searchable, pinnable history** — feed with live search (`Ctrl+K`), pins, and a Files view. History and pins survive restarts (kept 200 items / 30 days). **Clear** on the phone hides that phone's view; deleting a clip removes it everywhere including its file.
+  | Phone → PC | appears in the desktop feed with **Copy** | thumbnail + Copy or Save | name, size + Save |
+- **Fresh session with searchable history** — the Windows **This session** view starts fresh when you open the window, including from the tray. History and pins survive restarts (kept 200 items / 30 days). **Clear** on the phone browser hides that phone's view. Deleting a clip removes it everywhere, including its file.
 - **Private by pairing** — new phones enter the code once, then stay paired via a server-issued token. History, uploads, and downloads all require pairing; wrong codes lock out after 5 tries. Password-manager clips marked do-not-record are never shared. Works fully offline (no internet requests at all).
 - **Simple desktop app** — light and dark themes, QR code connection, a phone counter that counts phones (not the app itself).
 - **One-click app** — install with `ClipBoardSync-Setup-*.exe`, or run the portable `ClipBoardSync.exe` from Releases.
@@ -28,11 +27,11 @@
 
 ## Quick Start (end users)
 
-1. Install `ClipBoardSync-Setup-*.exe` from the Releases page (or run the portable exe).
-2. Double-click to launch — sharing starts automatically.
+1. Download the portable `ClipBoardSync.exe` from the Releases page.
+2. Double-click to launch ClipBoardSync. Clipboard capture starts off.
 3. Join the **same Wi-Fi** on your computer and phone.
-4. Point your phone camera at the code in the app and open the link — no typing needed.
-5. Copy on either device to share it.
+4. Open **Connect device → Phone browser**. Scan the QR code with your phone’s camera and open the link in your browser.
+5. Use **Share current clipboard** to send the current Windows item or **Start sharing** to share new copies until you stop or close the window. On the phone page, paste text or select a photo or file to send.
 
 ---
 
@@ -54,8 +53,8 @@ python run_app.py        # headless terminal launcher (see --help for --port/--h
 ```
 
 The desktop window adds: `Ctrl+K` search with keyboard navigation (`↑ ↓ Enter`, `P` pin, `Del` delete),
-drag-and-drop or `Ctrl+V` sharing, a system tray icon (quit from there — closing the
-window keeps sharing), and a global `Ctrl+Shift+V` quick-paste overlay.
+drag-and-drop or `Ctrl+V` sharing, a system tray icon, and a global `Ctrl+Shift+V`
+quick-paste overlay. Closing the window stops clipboard capture. The tray can still receive items or share the current clipboard until you quit.
 
 ### Checks
 
@@ -115,11 +114,11 @@ ClipBoardSync/
 └── DESIGN.md             # Design system & UI guidelines
 ```
 
-Receive preferences live in `~/.clipboardsync/prefs.json`: receive folder, auto-download cap, put-received-on-clipboard, private-clip sharing. App data (history DB, shared files, trust store) lives in `%LOCALAPPDATA%\ClipBoardSync` on Windows.
+Receive preferences live in `~/.clipboardsync/prefs.json`. The desktop app uses the receive folder for explicit saves and honors private-clip preferences. The command-line client also supports automatic receiving. App data (history DB, shared files, trust store) lives in `%LOCALAPPDATA%\ClipBoardSync` on Windows.
 
 ### Linking two computers
 
-Open **Connect a device → Another computer** on the second PC. Nearby computers on the same Wi-Fi are listed (or type the address and port), then enter the pairing code shown on the first PC under **Connect a device → Phone**. After that, anything copied on either PC appears on both, along with files, and each PC's phones see everything too. The link is remembered and reconnects on its own; remove it with **Disconnect**, or revoke it from the first PC under Settings → Paired devices.
+Open **Connect a device → Another computer** on the second PC. Nearby computers on the same Wi-Fi are listed (or type the address and port), then enter the pairing code shown on the first PC under **Connect a device → Phone browser**. Shared items appear on both computers and their connected phones. The link is remembered and reconnects on its own. Remove it with **Disconnect**, or revoke it from the first PC under Settings → Paired devices.
 
 ### Design
 

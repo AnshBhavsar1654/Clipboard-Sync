@@ -15,7 +15,7 @@ from fastapi import WebSocket
 
 from server.auth import TrustStore, get_store, is_loopback_host
 from server.models import ClipboardItem, get_utc_now_iso
-from server.store import HistoryStore
+from server.store import HISTORY_KEEP_ITEMS, HistoryStore
 
 logger = logging.getLogger(__name__)
 
@@ -109,7 +109,11 @@ class SyncHub:
 
     def get_history(self) -> list[dict[str, Any]]:
         """Return serialized recent clipboard items."""
-        return [item.to_message_dict() for item in self._history]
+        return [item.to_message_dict() | ({"pinned": True} if item.id in self._pinned else {})
+                for item in self._history]
+
+    def get_archive(self) -> list[dict[str, Any]]:
+        return self._store.load_recent(HISTORY_KEEP_ITEMS)
 
     def devices(self) -> list[dict[str, Any]]:
         """Authenticated remote devices: id, name, kind, ip, since."""
@@ -156,9 +160,14 @@ class SyncHub:
             self._history = [i for i in self._history if i.id != clip_id]
             self._pinned.discard(clip_id)
         if found is None:
-            return False
+            archived = next((item for item in self.get_archive() if item["id"] == clip_id), None)
+            if archived is None:
+                return False
+            file_url = archived.get("file_url")
+        else:
+            file_url = found.file_url
         self._store.remove(clip_id)
-        self._delete_file_if_orphaned(found.file_url)
+        self._delete_file_if_orphaned(file_url)
         return True
 
     async def clear_history(self) -> None:

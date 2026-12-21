@@ -110,6 +110,7 @@ class BackgroundEngine:
             log_level="warning",
             access_log=False,
             log_config=None,
+            timeout_graceful_shutdown=1,
         )
         self._server = uvicorn.Server(uv_config)
         server_task = asyncio.create_task(self._server.serve(), name="uvicorn-backend")
@@ -127,16 +128,12 @@ class BackgroundEngine:
             log_queue.put(f"[Info] Linking to the other computer ({self.peer.host})...")
         log_queue.put("[Info] Ready to share.")
 
-        done, pending = await asyncio.wait(
+        await asyncio.wait(
             [server_task, client_task],
             return_when=asyncio.FIRST_COMPLETED,
         )
-        for task in pending:
-            task.cancel()
-            try:
-                await task
-            except asyncio.CancelledError:
-                pass
-        if self.peer is not None:
-            await self.peer.disconnect(forget=False)
+        self._server.should_exit = True
+        self._client_app.request_shutdown()
+        await self.peer.disconnect(forget=False)
+        await asyncio.gather(server_task, client_task)
         log_queue.put("[Info] Sharing is off.")
